@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR + Página</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+/* ---- QR STYLE ---- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(160deg, #fce7f3, #fff1f5, #fde8f0);
+}
+
+/* esconder páginas */
+#qrScreen { display:flex; align-items:center; justify-content:center; height:100vh; }
+#mainPage { display:none; }
+
+/* ---- MAIN PAGE ORIGINAL STYLE ---- */
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pink: #f472b6;
+      --deep: #be185d;
+      --cream: #fff1f5;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--cream);
+      font-family: 'Lora', serif;
+      overflow-x: hidden;
+    }
+
+    /* floating hearts */
+    .hearts-bg { position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden; }
+    .heart-float {
+      position:absolute;bottom:-60px;opacity:0;
+      animation:floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      0%   { transform:translateY(0) rotate(-15deg) scale(0.8); opacity:0; }
+      10%  { opacity:0.5; }
+      90%  { opacity:0.25; }
+      100% { transform:translateY(-110vh) rotate(20deg) scale(1.1); opacity:0; }
+    }
+    .petal { position:absolute;top:-20px;animation:petalFall linear infinite;opacity:0.6; }
+    @keyframes petalFall {
+      0%   { transform:translateY(0) rotate(0deg); opacity:0.7; }
+      100% { transform:translateY(110vh) rotate(360deg) translateX(40px); opacity:0; }
+    }
+
+    /* layout */
+    .wrapper {
+      position:relative;z-index:1;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      min-height:100vh;padding:3rem 1.5rem;gap:2rem;
+    }
+
+    .card {
+      background:rgba(255,255,255,0.72);
+      backdrop-filter:blur(16px);
+      border:2px solid rgba(244,114,182,0.35);
+      border-radius:2.5rem;
+      padding:3.5rem 2.8rem;
+      max-width:520px;width:100%;
+      text-align:center;
+      box-shadow:0 8px 32px rgba(190,24,93,.12), 0 2px 8px rgba(251,113,133,.15), inset 0 1px 0 rgba(255,255,255,.8);
+      animation:cardIn 0.9s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    @keyframes cardIn {
+      from { opacity:0; transform:translateY(60px) scale(0.85); }
+      to   { opacity:1; transform:translateY(0) scale(1); }
+    }
+
+    .heart-icon {
+      font-size:4rem;
+      animation:pulse 1.6s ease-in-out infinite;
+      display:block;margin-bottom:1.2rem;
+    }
+    @keyframes pulse {
+      0%,100% { transform:scale(1); }
+      50%      { transform:scale(1.18); }
+    }
+
+    .question {
+      font-family:'Pacifico',cursive;
+      font-size:clamp(1.9rem,6.5vw,3.1rem);
+      color:var(--deep);
+      line-height:1.3;
+      margin-bottom:1.4rem;
+      text-shadow:0 2px 12px rgba(190,24,93,.18);
+      animation:cardIn 1.1s cubic-bezier(0.34,1.56,0.64,1) 0.15s both;
+    }
+
+    .divider {
+      color:var(--pink);font-size:1.5rem;
+      letter-spacing:0.6rem;margin:0.4rem 0 1.2rem;
+      opacity:0;animation:fadeIn 0.8s ease 0.45s forwards;
+    }
+
+    .sub {
+      font-style:italic;font-size:1.1rem;color:#db2777;
+      margin-bottom:2.5rem;
+      opacity:0;animation:fadeIn 0.8s ease 0.65s forwards;
+    }
+    @keyframes fadeIn { to { opacity:1; } }
+
+    /* buttons */
+    .btns {
+      display:flex;gap:1.2rem;justify-content:center;flex-wrap:wrap;
+      opacity:0;animation:fadeIn 0.8s ease 0.9s forwards;
+    }
+
+    .btn {
+      font-family:'Pacifico',cursive;
+      border:none;border-radius:50px;
+      cursor:pointer;
+      transition:transform 0.2s, box-shadow 0.2s;
+      position:relative;overflow:hidden;
+    }
+    .btn::after {
+      content:'';position:absolute;inset:0;
+      background:rgba(255,255,255,.25);opacity:0;transition:opacity .2s;
+    }
+    .btn:hover::after { opacity:1; }
+    .btn:hover { transform:scale(1.07) translateY(-3px); }
+    .btn:active { transform:scale(0.97); }
+
+    .btn-yes {
+      font-size:1.5rem;padding:1.1rem 2.8rem;
+      background:linear-gradient(135deg,#f472b6,#ec4899,#be185d);
+      color:white;
+      box-shadow:0 6px 20px rgba(244,114,182,.5);
+    }
+    .btn-no {
+      font-size:1.2rem;padding:1rem 2.2rem;
+      background:white;color:var(--deep);
+      border:2px solid var(--pink);
+      box-shadow:0 4px 12px rgba(244,114,182,.2);
+    }
+
+    /* yes screen */
+    .yes-screen { display:none;flex-direction:column;align-items:center;gap:1rem; }
+    .yes-screen.show { display:flex; }
+
+    .yes-big {
+      font-family:'Pacifico',cursive;
+      font-size:clamp(2.5rem,9vw,4.5rem);
+      color:var(--deep);
+      animation:bounce 0.6s cubic-bezier(0.34,1.56,0.64,1);
+      text-shadow:0 4px 20px rgba(190,24,93,.25);
+    }
+    @keyframes bounce {
+      from { transform:scale(0.3);opacity:0; }
+      to   { transform:scale(1);opacity:1; }
+    }
+    .yes-sub {
+      font-family:'Playfair Display',serif;font-style:italic;
+      font-size:1.35rem;color:#db2777;
+    }
+
+    /* confetti */
+    .confetti-piece {
+      position:fixed;top:-20px;
+      animation:confettiFall linear forwards;
+      pointer-events:none;z-index:999;
+    }
+    @keyframes confettiFall {
+      0%   { transform:translateY(0) rotate(0deg) scale(1);opacity:1; }
+      100% { transform:translateY(110vh) rotate(720deg) scale(0.5);opacity:0; }
+    }
+  
+</style>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Pacifico&family=Lora:ital@1&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+
+<!-- QR -->
+<div id="qrScreen">
+  <div id="qrcode"></div>
+</div>
+
+<!-- MAIN -->
+<div id="mainPage">
+
+
+<div class="hearts-bg" id="heartsBg"></div>
+
+<div class="wrapper">
+  <div class="card">
+    <span class="heart-icon">&#x1F497;</span>
+
+    <div class="question">
+      ja podes abrir...<br>mas tens a certeza?
+    </div>
+
+    <div class="divider">&#x2726; &#x2726; &#x2726;</div>
+
+    <p class="sub">pensa bem antes de responder...</p>
+
+    <div class="btns" id="btns">
+      <button class="btn btn-yes" onclick="sayYes()">Sim!!!</button>
+      <button class="btn btn-no" id="noBtn"
+        onmouseenter="runAway(this)"
+        ontouchstart="runAway(this)">Nao</button>
+    </div>
+
+    <div class="yes-screen" id="yesScreen">
+      <div style="font-size:4rem">&#x1F970;&#x1F339;&#x1F497;</div>
+      <div class="yes-big">Yay!!!</div>
+      <p class="yes-sub">Sabia que ias dizer que sim...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // floating hearts
+  const hb = document.getElementById('heartsBg');
+  const floaters = ['\u{1F497}','\u{1F495}','\u{1F493}','\u{1F338}','\u2728','\u{1F496}','\u{1F337}'];
+  for (let i = 0; i < 20; i++) {
+    const e = document.createElement('span');
+    e.className = 'heart-float';
+    e.textContent = floaters[Math.floor(Math.random() * floaters.length)];
+    e.style.left = Math.random() * 100 + 'vw';
+    e.style.fontSize = (1.2 + Math.random() * 1.6) + 'rem';
+    e.style.animationDuration = (7 + Math.random() * 10) + 's';
+    e.style.animationDelay = (Math.random() * 14) + 's';
+    hb.appendChild(e);
+  }
+  const petals = ['\u{1F338}','\u{1F337}','\u{1F33A}'];
+  for (let i = 0; i < 12; i++) {
+    const e = document.createElement('span');
+    e.className = 'petal';
+    e.textContent = petals[Math.floor(Math.random() * petals.length)];
+    e.style.left = Math.random() * 100 + 'vw';
+    e.style.fontSize = (0.9 + Math.random() * 0.9) + 'rem';
+    e.style.animationDuration = (8 + Math.random() * 9) + 's';
+    e.style.animationDelay = (Math.random() * 15) + 's';
+    hb.appendChild(e);
+  }
+
+  // no button runs away
+  let nm = 0;
+  function runAway(b) {
+    nm++;
+    const vw = window.innerWidth  - b.offsetWidth  - 40;
+    const vh = window.innerHeight - b.offsetHeight - 40;
+    b.style.position = 'fixed';
+    b.style.left = Math.max(0, Math.floor(Math.random() * vw)) + 'px';
+    b.style.top  = Math.max(0, Math.floor(Math.random() * vh)) + 'px';
+    b.style.zIndex = 100;
+    if (nm >= 5) b.style.display = 'none';
+  }
+
+  // yes
+  function sayYes() {
+    document.getElementById('btns').style.display = 'none';
+    document.getElementById('yesScreen').classList.add('show');
+    sc(); setTimeout(sc, 600); setTimeout(sc, 1300);
+  }
+  function sc() {
+    const it = ['\u{1F497}','\u{1F495}','\u2728','\u{1F338}','\u{1F496}','\u{1F380}','\u{1F337}','\u2605'];
+    for (let i = 0; i < 28; i++) {
+      const e = document.createElement('span');
+      e.className = 'confetti-piece';
+      e.textContent = it[Math.floor(Math.random() * it.length)];
+      e.style.left = Math.random() * 100 + 'vw';
+      e.style.fontSize = (1 + Math.random() * 1.4) + 'rem';
+      e.style.animationDuration = (2.5 + Math.random() * 3) + 's';
+      e.style.animationDelay = (Math.random() * 1.5) + 's';
+      document.body.appendChild(e);
+      setTimeout(() => e.remove(), 6000);
+    }
+  }
+</script>
+
+</div>
+
+<script>
+// gerar QR
+const base = window.location.href.split('?')[0];
+new QRCode(document.getElementById('qrcode'), {
+  text: base + "?open=1",
+  width: 260,
+  height: 260,
+  colorDark: '#be185d',
+  colorLight: '#fff1f5'
+});
+
+// mostrar página se vier do QR
+const params = new URLSearchParams(window.location.search);
+if (params.get("open") === "1") {
+  document.getElementById("qrScreen").style.display = "none";
+  document.getElementById("mainPage").style.display = "block";
+}
+</script>
+
+<!-- ORIGINAL SCRIPT -->
+
+  // floating hearts
+  const hb = document.getElementById('heartsBg');
+  const floaters = ['\u{1F497}','\u{1F495}','\u{1F493}','\u{1F338}','\u2728','\u{1F496}','\u{1F337}'];
+  for (let i = 0; i < 20; i++) {
+    const e = document.createElement('span');
+    e.className = 'heart-float';
+    e.textContent = floaters[Math.floor(Math.random() * floaters.length)];
+    e.style.left = Math.random() * 100 + 'vw';
+    e.style.fontSize = (1.2 + Math.random() * 1.6) + 'rem';
+    e.style.animationDuration = (7 + Math.random() * 10) + 's';
+    e.style.animationDelay = (Math.random() * 14) + 's';
+    hb.appendChild(e);
+  }
+  const petals = ['\u{1F338}','\u{1F337}','\u{1F33A}'];
+  for (let i = 0; i < 12; i++) {
+    const e = document.createElement('span');
+    e.className = 'petal';
+    e.textContent = petals[Math.floor(Math.random() * petals.length)];
+    e.style.left = Math.random() * 100 + 'vw';
+    e.style.fontSize = (0.9 + Math.random() * 0.9) + 'rem';
+    e.style.animationDuration = (8 + Math.random() * 9) + 's';
+    e.style.animationDelay = (Math.random() * 15) + 's';
+    hb.appendChild(e);
+  }
+
+  // no button runs away
+  let nm = 0;
+  function runAway(b) {
+    nm++;
+    const vw = window.innerWidth  - b.offsetWidth  - 40;
+    const vh = window.innerHeight - b.offsetHeight - 40;
+    b.style.position = 'fixed';
+    b.style.left = Math.max(0, Math.floor(Math.random() * vw)) + 'px';
+    b.style.top  = Math.max(0, Math.floor(Math.random() * vh)) + 'px';
+    b.style.zIndex = 100;
+    if (nm >= 5) b.style.display = 'none';
+  }
+
+  // yes
+  function sayYes() {
+    document.getElementById('btns').style.display = 'none';
+    document.getElementById('yesScreen').classList.add('show');
+    sc(); setTimeout(sc, 600); setTimeout(sc, 1300);
+  }
+  function sc() {
+    const it = ['\u{1F497}','\u{1F495}','\u2728','\u{1F338}','\u{1F496}','\u{1F380}','\u{1F337}','\u2605'];
+    for (let i = 0; i < 28; i++) {
+      const e = document.createElement('span');
+      e.className = 'confetti-piece';
+      e.textContent = it[Math.floor(Math.random() * it.length)];
+      e.style.left = Math.random() * 100 + 'vw';
+      e.style.fontSize = (1 + Math.random() * 1.4) + 'rem';
+      e.style.animationDuration = (2.5 + Math.random() * 3) + 's';
+      e.style.animationDelay = (Math.random() * 1.5) + 's';
+      document.body.appendChild(e);
+      setTimeout(() => e.remove(), 6000);
+    }
+  }
+
+
+</body>
+</html>
